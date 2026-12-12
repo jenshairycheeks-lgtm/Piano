@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Piano practice</title>
+<meta name="claude:search" content="A beginner piano course that listens to a USB MIDI keyboard in the browser. It teaches keyboard geography, reading treble and bass clef, simple melodies, major and minor chords and the C major scale, checking each note you play. It has a staff display, an on-screen piano, a metronome and a daily practice timer, like a music-reading trainer or piano tutor app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;500;600&family=Noto+Music&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--card:light-dark(#f5f4f1,#1c1c1c);--ink:light-dark(#151515,#f1efe9);--mute:light-dark(#5e5c58,#a9a69f);--line:light-dark(#e2dfd9,#2e2e2e);--red:light-dark(#c8102e,#ff5a68);--ok:light-dark(#11804a,#40d084);--lac:#0e0e0e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.05;margin:0}
+button,input{font:inherit}
+button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--lac);color:#f4f2ec;border-bottom:6px solid #c8102e;padding:18px max(4vw,16px)}
+.top .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.top h1{font-size:clamp(28px,4vw,40px);margin-right:auto}
+.top button{background:#1f1f1f;border-color:#3a3a3a;color:#f4f2ec}
+.top button[aria-pressed=true]{background:#f4f2ec;color:#0e0e0e}
+.top button.pri{background:#c8102e;border-color:#c8102e}
+#st{width:100%;font-size:14px;color:#c9c6bf}
+#st.ok{color:#6fe0a0}#st.bad{color:#ff9aa5}
+.met{display:flex;gap:6px;align-items:center}
+.met input{width:72px;height:44px;border-radius:22px;border:1px solid #3a3a3a;background:#1f1f1f;color:#f4f2ec;text-align:center;font-size:16px}
+</style>
+<header class="top"><div class="in">
+<h1>Piano practice</h1>
+<button id="midi" class="pri">Connect keyboard</button>
+<button id="snd" aria-pressed="true">Sound</button>
+<button id="let" aria-pressed="true">Letter names</button>
+<button id="hnt" aria-pressed="false">Show keys</button>
+<span class="met"><input id="bpm" type="number" min="30" max="180" value="60" aria-label="Metronome tempo"><button id="met" aria-pressed="false">Metronome</button></span>
+<div id="st">Plug your keyboard in by USB, then tap Connect keyboard. You can also play the keys on screen.</div>
+</div></header>
+
+<style>
+.wrap{max-width:1240px;margin:auto;padding:20px max(4vw,16px) 40px;display:grid;gap:24px;grid-template-columns:minmax(0,1fr);grid-template-areas:"main" "side"}
+@media(min-width:960px){.wrap{grid-template-columns:300px minmax(0,1fr);grid-template-areas:"side main"}}
+main{grid-area:main}aside{grid-area:side;display:grid;gap:20px;align-content:start}
+.unit{font-size:13px;color:var(--mute);font-weight:600;margin:14px 0 4px}
+.ls{display:flex;width:100%;text-align:left;border:0;border-radius:10px;background:none;padding:8px 10px;min-height:44px;gap:10px;align-items:center;font-weight:500}
+.ls:hover{background:var(--card)}
+.ls.cur{background:var(--card);box-shadow:inset 3px 0 0 var(--red)}
+.ls b{margin-left:auto;font-size:13px;color:var(--ok);font-weight:600;white-space:nowrap}
+.today{background:var(--card);border-radius:14px;padding:18px}
+.today h2{font-size:24px}
+.big{font:700 40px/1 Outfit,sans-serif;margin:10px 0 4px}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red);width:0}
+.today p{margin:8px 0;color:var(--mute);font-size:14px}
+.goal{display:flex;gap:6px;margin:10px 0}
+.goal button{flex:1}.goal button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.rt{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.rt li{display:flex;gap:10px;align-items:center;font-size:15px}
+.rt li span{flex:1}.rt li em{font-style:normal;color:var(--mute);font-size:13px}
+.rt button{min-height:36px;padding:0 12px;font-size:14px}
+</style>
+<div class="wrap">
+<main>
+<style>
+.lh{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline}
+.lh h2{font-size:clamp(28px,3.6vw,40px)}
+.lh small{color:var(--mute);font-size:14px}
+details{margin:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44px}
+#ltxt{max-width:70ch;padding-bottom:10px}#ltxt p{margin:0 0 10px}#ltxt ul{margin:0 0 10px;padding-left:20px}
+.stage{background:var(--card);border-radius:16px;padding:18px;margin-top:14px}
+#ask{font:700 clamp(24px,3vw,34px)/1.1 Outfit,sans-serif;min-height:1.1em}
+#sub{color:var(--mute);margin:4px 0 8px;min-height:1.5em}
+#staff{width:100%;display:block;color:var(--ink)}
+#staff .sl{stroke:var(--ink);stroke-width:1.2;opacity:.75}
+#staff .nh{stroke:var(--ink)}#staff .cur .nh{stroke:var(--red)}#staff .past{opacity:.35}
+#staff text{fill:var(--ink);font-family:Inter,sans-serif}
+#staff .cur text,#staff .cur .fill{fill:var(--red)}
+#staff .clef{font-family:"Noto Music","Segoe UI Symbol","Noto Sans Symbols 2",FreeSerif,serif}
+#staff .lab{font:700 18px Outfit,sans-serif}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+#fb{font-weight:600;min-height:1.5em;flex:1 1 220px}#fb.ok{color:var(--ok)}#fb.bad{color:var(--red)}
+.prog{flex:1 1 160px;display:flex;gap:10px;align-items:center;font-size:14px;color:var(--mute)}
+.prog .bar{flex:1}
+#end{display:none;background:var(--bg);border-radius:12px;padding:14px;margin-top:12px}
+#end.on{display:block}#end h3{font-size:26px;margin-bottom:6px}
+</style>
+<div class="lh"><h2 id="lt">Find the Cs</h2><small id="lu"></small></div>
+<details id="det" open><summary>How it works</summary><div id="ltxt"></div></details>
+<div class="stage">
+<div id="ask"></div><div id="sub"></div>
+<svg id="staff" role="img" aria-label="Music staff"></svg>
+<div class="row"><div id="fb"></div><div class="prog"><span id="pn"></span><div class="bar"><i id="pb"></i></div></div><button id="rs">Restart</button></div>
+<div id="end"><h3 id="eh"></h3><p id="ep"></p><div class="row"><button id="again">Again</button><button id="nx" class="pri">Next lesson</button></div></div>
+</div>
+
+<style>
+.piano{margin-top:16px;background:var(--lac);border-radius:16px;padding:22px 14px 14px;position:relative}
+.piano::before{content:"";position:absolute;left:14px;right:14px;top:14px;height:6px;background:#c8102e;border-radius:2px}
+#keys{position:relative;height:clamp(150px,24vw,230px);touch-action:none;user-select:none;-webkit-user-select:none}
+.wk,.bk{position:absolute;top:0;cursor:pointer}
+.wk{bottom:0;background:#fbfaf6;border:1px solid #9d998f;border-radius:0 0 7px 7px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px}
+.wk span{font-size:13px;color:#4a4843;font-weight:600}
+.noL .wk:not(.c) span{visibility:hidden}
+.bk{height:62%;background:linear-gradient(#2c2c2c,#050505);border-radius:0 0 5px 5px;z-index:2;border:1px solid #000}
+.wk.tg{box-shadow:inset 0 -12px 0 #c8102e}.bk.tg{box-shadow:inset 0 -10px 0 #ff5a68}
+.wk.on{background:#f2c4cb}.bk.on{background:#c8102e}
+.wk.ok,.bk.ok{background:#9fe0b9}.wk.bad,.bk.bad{background:#ff9aa5}
+.pnote{color:var(--mute);font-size:14px;margin:8px 0 0}
+</style>
+<div class="piano"><div id="keys"></div></div>
+<p class="pnote">On-screen keys run from C3 to C5. Middle C is labelled C4. Practice time counts itself while you play.</p>
+</main>
+
+<aside>
+<section class="today">
+<h2>Today</h2>
+<div class="big" id="tm">0:00</div>
+<div class="bar"><i id="tb"></i></div>
+<p id="sk"></p>
+<div class="goal"><button data-g="10" aria-pressed="false">10 min</button><button data-g="15" aria-pressed="true">15 min</button></div>
+<ul class="rt" id="rt"></ul>
+</section>
+<nav id="list" aria-label="Lessons"></nav>
+</aside>
+</div>
+<canvas id="cv" width="10" height="10" hidden></canvas>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const PC={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const LET=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+const LI={0:0,2:1,4:2,5:3,7:4,9:5,11:6};
+const nm=m=>LET[m%12]+(Math.floor(m/12)-1);
+const stp=m=>(Math.floor(m/12)-1)*7+(LI[m%12]??0);
+const W=(a,b)=>{const r=[];for(let m=a;m<=b;m++)if(LI[m%12]!==undefined)r.push(m);return r};
+const CH={C:['C',0],F:['F',0],G:['G',0],Am:['A',1],Dm:['D',1],Em:['E',1]};
+const chordM=(n,o)=>{const [r,mi]=CH[n];const b=(o+1)*12+PC[r];return [b,b+(mi?3:4),b+7]};
+const chordName=n=>CH[n][1]?CH[n][0]+' minor':n+' major';
+const tok=t=>t.split('+').map(p=>{let c=null;if(/^[tb]:/.test(p)){c=p[0];p=p.slice(2)}const r=/^([A-G])(\d)([whq])?(\d)?$/.exec(p);return{m:(+r[2]+1)*12+PC[r[1]],d:r[3]||'q',f:r[4]?+r[4]:null,c}});
+
+const U=['The keyboard','Reading: right hand','Reading: left hand','Chords','Putting it together'];
+const L=[
+{id:'cs',u:0,t:'Find the Cs',type:'drill',ask:'letter',pc:1,pool:[0],n:6,txt:`<p>Piano keys repeat a pattern of 12: seven white keys and five black keys. The black keys come in groups of two and three, and that grouping is how you find your way.</p><p><b>C is the white key just left of each group of two black keys.</b> Every C sounds like the same note, higher or lower.</p><p>Play any C, anywhere on the keyboard, six times. Try a different one each time.</p>`},
+{id:'mid',u:0,t:'Middle C',type:'calib',txt:`<p>Middle C is the C nearest the middle of a full piano. Music calls it <b>C4</b>, and it is the anchor for reading music: the treble clef starts just above it, the bass clef just below.</p><p>Play the C nearest the middle of your keyboard. This page then treats that key as C4, so the rest of the lessons line up with your keyboard. If your keyboard has octave buttons, leave them alone after this.</p>`},
+{id:'names',u:0,t:'White key names',type:'drill',ask:'letter',pc:1,pool:[0,2,4,5,7,9,11],n:14,txt:`<p>White keys are named with the letters A to G, then the letters start again. From C going right: <b>C D E F G A B</b>, then C.</p><ul><li>D sits between the two black keys.</li><li>F is just left of the group of three black keys.</li><li>B is just left of a C.</li></ul><p>Play each letter as it appears. Any octave counts.</p>`},
+{id:'treble',u:1,t:'Treble clef: C to G',type:'drill',staff:'treble',pool:W(60,67),n:15,txt:`<p>Music is written on a <b>staff</b> of five lines. Each line and each space is one white key. Higher on the staff means further right on the keyboard.</p><p>The <b>treble clef</b> curls around the second line from the bottom, which is G. Middle C sits on a short extra line (a ledger line) just below the staff. Lines from the bottom: E G B D F. Spaces: F A C E.</p><p>Put your right thumb (finger 1) on middle C and one finger on each white key up to your little finger (5) on G. Fingers are numbered 1 to 5 from the thumb. Read each note and play it.</p>`},
+{id:'rhythm',u:1,t:'Note lengths',type:'seq',staff:'treble',seq:'C4w1 E4h3 D4h2 E4q3 F4q4 G4h5 G4q5 F4q4 E4q3 D4q2 C4w1',txt:`<p>The shape of a note tells you how long to hold it.</p><ul><li><b>Quarter note</b>: filled head with a stem. One beat.</li><li><b>Half note</b>: hollow head with a stem. Two beats.</li><li><b>Whole note</b>: hollow head, no stem. Four beats.</li></ul><p>Turn on the metronome at 60 and count "1 2 3 4" out loud, one count per click. The page checks your notes; keeping time is your job. The small numbers above the notes are fingers.</p>`},
+{id:'hcb',u:1,t:'Hot Cross Buns',type:'seq',staff:'treble',seq:'E4q3 D4q2 C4h1 E4q3 D4q2 C4h1 C4q1 C4q1 C4q1 C4q1 D4q2 D4q2 D4q2 D4q2 E4q3 D4q2 C4h1',txt:`<p>Your first tune, using only three notes. Keep your hand in C position (thumb on middle C).</p><p>In the real tune the fast repeated Cs and Ds are shorter notes; play them evenly and lightly for now. Play it through, then again with the metronome at 60.</p>`},
+{id:'mary',u:1,t:'Mary Had a Little Lamb',type:'seq',staff:'treble',seq:'E4q3 D4q2 C4q1 D4q2 E4q3 E4q3 E4h3 D4q2 D4q2 D4h2 E4q3 G4q5 G4h5 E4q3 D4q2 C4q1 D4q2 E4q3 E4q3 E4q3 E4q3 D4q2 D4q2 E4q3 D4q2 C4w1',txt:`<p>This adds G, a jump from E. Read the gap: E is on a line, G is on the next line up, so you skip one key (F).</p><p>Try it with Letter names turned off once you know it.</p>`},
+{id:'ode',u:1,t:'Ode to Joy',type:'seq',staff:'treble',seq:'E4q3 E4q3 F4q4 G4q5 G4q5 F4q4 E4q3 D4q2 C4q1 C4q1 D4q2 E4q3 E4q3 D4q2 D4h2 E4q3 E4q3 F4q4 G4q5 G4q5 F4q4 E4q3 D4q2 C4q1 C4q1 D4q2 E4q3 D4q2 C4q1 C4h1',txt:`<p>Beethoven's melody uses all five fingers in C position and moves mostly by step, one key at a time. On the staff, a step goes from a line to the next space.</p><p>Watch for the end of each half: the second phrase ends on C, not D.</p>`},
+{id:'bass',u:2,t:'Bass clef: C to G',type:'drill',staff:'bass',pool:W(48,55),n:15,txt:`<p>The left hand usually reads the <b>bass clef</b>. Its two dots sit either side of the F line (second from the top), which is the F below middle C.</p><p>Lines from the bottom: G B D F A. Spaces: A C E G. These are not the same as treble clef, so read them fresh.</p><p>Put your left little finger (5) on C3, the C below middle C, and your thumb (1) on G3. Left-hand finger numbers also start from the thumb, so they run backwards across the keys.</p>`},
+{id:'lh5',u:2,t:'Left hand five-finger',type:'seq',staff:'bass',seq:'C3q5 D3q4 E3q3 F3q2 G3q1 F3q2 E3q3 D3q4 C3h5 G3q1 F3q2 E3q3 D3q4 C3w5',txt:`<p>Up and down the five notes with your left hand. Keep fingers curved, as if holding a ball, and play from the fingertips.</p><p>This is a good warm-up every day.</p>`},
+{id:'odel',u:2,t:'Ode to Joy, left hand',type:'seq',staff:'bass',seq:'E3q3 E3q3 F3q2 G3q1 G3q1 F3q2 E3q3 D3q4 C3q5 C3q5 D3q4 E3q3 E3q3 D3q4 D3h4 E3q3 E3q3 F3q2 G3q1 G3q1 F3q2 E3q3 D3q4 C3q5 C3q5 D3q4 E3q3 D3q4 C3q5 C3h5',txt:`<p>The same tune an octave lower, read in bass clef. The fingering mirrors the right hand: where the right hand used 3, the left also uses 3, but the thumb is now on the right.</p>`},
+{id:'major',u:3,t:'Major chords',type:'drill',ask:'chord',pc:1,pool:['C','F','G'],n:9,staff:'treble',txt:`<p>A <b>chord</b> is three or more notes played together. The basic one is a <b>triad</b>: a root, the note two white keys up, and two more up.</p><p>On white keys: play one, skip one, play one, skip one, play one. From C that gives <b>C E G</b>. Use right-hand fingers 1, 3 and 5.</p><p>Measured in half steps (one key to the very next, black or white), a major triad is the root, then 4 half steps up, then 3 more. It sounds bright and settled.</p><p>C, F (F A C) and G (G B D) are the three main chords of C major. Play all three notes together; any octave counts.</p>`},
+{id:'minor',u:3,t:'Minor chords',type:'drill',ask:'chord',pc:1,pool:['Am','Dm','Em'],n:9,staff:'treble',txt:`<p>A <b>minor triad</b> swaps the gaps: root, then 3 half steps up, then 4 more. It sounds darker or sadder.</p><p>The same skip-a-key shape on white keys gives three minor chords: <b>A minor</b> (A C E), <b>D minor</b> (D F A) and <b>E minor</b> (E G B).</p><p>Listen to the difference between C major and A minor: they share C and E.</p>`},
+{id:'quiz',u:3,t:'Chord quiz',type:'drill',ask:'chord',pc:1,pool:['C','F','G','Am','Dm','Em'],n:12,staff:'treble',hide:1,txt:`<p>All six chords, from the name only. Find the root letter, then build the skip-a-key shape on top of it.</p><p>Stuck? Turn on Show keys, or miss twice and the keys appear.</p>`},
+{id:'prog',u:3,t:'Chord progressions',type:'seq',chords:1,pc:1,staff:'treble',seq:'C F G C C G Am F C G Am F C',txt:`<p>A <b>progression</b> is a series of chords. Two of the most common:</p><ul><li><b>C F G C</b>: home, away, tension, home. In numbers this is I IV V I.</li><li><b>C G Am F</b>: the progression behind a huge number of pop songs (I V vi IV).</li></ul><p>Play each chord with the metronome at 60, holding it for two clicks. Try to move your hand without looking down.</p>`},
+{id:'scale',u:4,t:'C major scale',type:'seq',staff:'treble',seq:'C4q1 D4q2 E4q3 F4q1 G4q2 A4q3 B4q4 C5q5 B4q4 A4q3 G4q2 F4q1 E4q3 D4q2 C4w1',txt:`<p>A <b>scale</b> walks through all the notes of a key: C D E F G A B C. Its chords (C, Dm, Em, F, G, Am) are built only from these notes.</p><p>Eight notes, five fingers: after E, tuck your thumb under to play F, then carry on 2 3 4 5. On the way down, cross finger 3 over your thumb onto E. Keep your wrist level.</p>`},
+{id:'twink',u:4,t:'Twinkle, Twinkle',type:'seq',staff:'treble',seq:'C4q1 C4q1 G4q4 G4q4 A4q5 A4q5 G4h4 F4q3 F4q3 E4q2 E4q2 D4q1 D4q1 C4h1 G4q5 G4q5 F4q4 F4q4 E4q3 E4q3 D4h2 G4q5 G4q5 F4q4 F4q4 E4q3 E4q3 D4h2 C4q1 C4q1 G4q4 G4q4 A4q5 A4q5 G4h4 F4q3 F4q3 E4q2 E4q2 D4q1 D4q1 C4h1',txt:`<p>This needs A, one key beyond C position. The fingering moves your hand: thumb on C, then fingers 4 and 5 reach G and A, and the hand walks back down.</p><p>Where D has finger 1, slide your thumb across to D, then back to C. Small hand moves like this are normal.</p>`},
+{id:'grand',u:4,t:'Reading both clefs',type:'drill',staff:'grand',pool:W(48,72),n:20,txt:`<p>Piano music uses a <b>grand staff</b>: treble on top for the right hand, bass below for the left. Middle C sits between them on its own ledger line.</p><p>Notes now range from C3 to C5. Find the clef first, then the line or space.</p>`},
+{id:'both',u:4,t:'Ode to Joy, both hands',type:'seq',staff:'grand',seq:'E4q3+b:C3w5 E4q3 F4q4 G4q5 G4q5+b:G3w1 F4q4 E4q3 D4q2 C4q1+b:C3w5 C4q1 D4q2 E4q3 E4q3+b:G3w1 D4q2 D4h2 E4q3+b:C3w5 E4q3 F4q4 G4q5 G4q5+b:G3w1 F4q4 E4q3 D4q2 C4q1+b:C3w5 C4q1 D4q2 E4q3 D4q2+b:G3w1 C4q1 C4h1+b:C3w5',txt:`<p>Your right hand plays the tune; your left hand plays one low note at the start of each bar and holds it (C or G, the roots of the C and G chords).</p><p>Where two notes line up, play them together. Practise slowly; the page waits for you.</p>`}
+];
+
+const KEY='piano-practice-v1';
+const D0={done:{},cur:'cs',tr:0,sound:true,letters:true,hints:false,goal:15,bpm:60,mins:{},t:0};
+let S={...D0};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)S={...D0,...s}}catch(e){}
+let dbRef=null,dt=null;
+function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(dt);dt=setTimeout(()=>{if(dbRef)dbRef.set(JSON.parse(JSON.stringify(S))).catch(()=>{})},1500)}
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+/* audio */
+let ac=null;const vo={};
+function au(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+document.addEventListener('pointerdown',au,{capture:true});document.addEventListener('keydown',au,{capture:true});
+function tone(m,v){if(!S.sound||!ac||ac.state!=='running')return;release(m,1);const t=ac.currentTime,f=440*2**((m-69)/12),a=0.4+0.6*v;const g=ac.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.22*a,t+0.008);g.gain.exponentialRampToValueAtTime(0.05*a,t+0.7);g.gain.exponentialRampToValueAtTime(0.0001,t+3);g.connect(ac.destination);const os=[['triangle',1,1],['sine',2,0.25]].map(([ty,mul,amp])=>{const o=ac.createOscillator(),gg=ac.createGain();o.type=ty;o.frequency.value=f*mul;gg.gain.value=amp;o.connect(gg);gg.connect(g);o.start(t);o.stop(t+3.1);return o});vo[m]={g,os}}
+function release(m,now){const v=vo[m];if(!v||!ac)return;const t=ac.currentTime;v.g.gain.cancelScheduledValues(t);v.g.gain.setValueAtTime(Math.max(v.g.gain.value,0.0001),t);v.g.gain.exponentialRampToValueAtTime(0.0001,t+(now?0.03:0.3));v.os.forEach(o=>{try{o.stop(t+0.35)}catch(e){}});delete vo[m]}
+function click(hi){if(!ac||ac.state!=='running')return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hi?1600:1000;g.gain.setValueAtTime(0.3,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.05);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+0.06)}
+let metT=null,beat=0;
+function metro(on){clearInterval(metT);metT=null;$('#met').setAttribute('aria-pressed',on);if(!on)return;au();beat=0;const b=Math.min(180,Math.max(30,+$('#bpm').value||60));S.bpm=b;save();const f=()=>{click(beat%4===0);beat++};f();metT=setInterval(f,60000/b)}
+
+/* keyboard */
+const keyEl=m=>$('#keys').querySelector(`[data-m="${m}"]`);
+function kb(){const wh=W(48,72),ww=100/wh.length;let o=wh.map((m,i)=>`<div class="wk${m%12===0?' c':''}" data-m="${m}" style="left:${i*ww}%;width:${ww}%"><span>${m%12===0?nm(m):LET[m%12]}</span></div>`).join('');for(let m=48;m<=72;m++)if(LI[m%12]===undefined){const i=wh.indexOf(m-1);o+=`<div class="bk" data-m="${m}" style="left:${(i+1)*ww-ww*0.3}%;width:${ww*0.6}%"></div>`}$('#keys').innerHTML=o;$('#keys').classList.toggle('noL',!S.letters)}
+function flash(m,c){const e=keyEl(m);if(!e)return;e.classList.add(c);setTimeout(()=>e.classList.remove(c),350)}
+const ptr={};
+$('#keys').addEventListener('pointerdown',e=>{const k=e.target.closest('[data-m]');if(!k)return;e.preventDefault();ptr[e.pointerId]=+k.dataset.m;noteOn(+k.dataset.m,0.8,'scr')});
+const up=e=>{const m=ptr[e.pointerId];if(m!==undefined){delete ptr[e.pointerId];noteOff(m,'scr')}};
+['pointerup','pointercancel','pointerleave'].forEach(t=>$('#keys').addEventListener(t,up));
+
+/* notes in */
+let lastPlay=0;
+function noteOn(raw,v,src){const m=raw+(src==='midi'?S.tr:0);lastPlay=Date.now();tone(m,v);keyEl(m)?.classList.add('on');judge(m,raw,src)}
+function noteOff(raw,src){const m=raw+(src==='midi'?S.tr:0);release(m);keyEl(m)?.classList.remove('on')}
+
+/* midi */
+let acc=null;
+const status=(t,c)=>{const e=$('#st');e.textContent=t;e.className=c||''};
+async function connect(user){if(!navigator.requestMIDIAccess){status('This browser has no MIDI support. Open this page in Chrome or Edge.','bad');return}try{acc=await navigator.requestMIDIAccess();acc.onstatechange=bind;bind()}catch(e){if(user)status('MIDI was blocked here. Open this page directly in Chrome or Edge and allow MIDI devices when asked.','bad')}}
+function bind(){const ins=[...acc.inputs.values()];ins.forEach(i=>i.onmidimessage=onMsg);if(ins.length){status('Connected: '+ins.map(i=>i.name).join(', '),'ok');$('#midi').textContent='Connected'}else{status('No keyboard found yet. Plug it in and it will connect by itself.');$('#midi').textContent='Connect keyboard'}}
+function onMsg(e){const [s,d1,d2]=e.data,c=s&0xf0;if(c===0x90&&d2>0)noteOn(d1,d2/127,'midi');else if(c===0x80||(c===0x90&&d2===0))noteOff(d1,'midi')}
+$('#midi').onclick=()=>connect(1);
+try{navigator.permissions?.query({name:'midi'}).then(p=>{if(p.state==='granted')connect()}).catch(()=>{})}catch(e){}
+
+/* lessons */
+let R=null;
+function build(l){const st=[];if(l.type==='seq'){for(const t of l.seq.trim().split(/\s+/)){if(l.chords){const ms=chordM(t,4);st.push({need:new Set(ms.map(m=>m%12)),notes:ms.map(m=>({m,d:'h'})),lab:t})}else{const ns=tok(t);st.push({need:new Set(ns.map(n=>n.m)),notes:ns})}}}else if(l.type==='drill'){let p=null;for(let i=0;i<l.n;i++){let x;do{x=l.pool[Math.floor(Math.random()*l.pool.length)]}while(l.pool.length>1&&x===p);p=x;if(l.ask==='letter')st.push({need:new Set([x]),notes:[],big:'Play any '+LET[x]});else if(l.ask==='chord'){const ms=chordM(x,4);st.push({need:new Set(ms.map(m=>m%12)),notes:ms.map(m=>({m,d:'w'})),big:chordName(x),lab:x})}else st.push({need:new Set([x]),notes:[{m:x,d:'w'}]})}}return st}
+function open(id){const l=L.find(x=>x.id===id)||L[0];S.cur=l.id;save();R={l,steps:build(l),i:0,hit:new Set(),ok:0,miss:0,sm:0,done:false};$('#lt').textContent=l.t;$('#lu').textContent=U[l.u];$('#ltxt').innerHTML=l.txt;$('#det').open=!S.done[l.id];$('#end').className='';fb(l.type==='calib'?'Waiting for your middle C.':'','');list();draw()}
+function fb(t,c){const e=$('#fb');e.textContent=t;e.className=c}
+const praise=['Yes','Good','Right','Nice','Correct'];
+function judge(m,raw,src){
+ if(!R||R.done)return;const l=R.l;
+ if(l.type==='calib'){if(raw%12!==0){fb(`That was ${LET[raw%12]}. A C is just left of the two black keys.`,'bad');return}if(src==='midi'){S.tr=60-raw;fb('Set. That key is now middle C (C4).','ok')}else fb('That is middle C on the screen keyboard. Play it on your own keyboard too, once connected.','ok');finish();return}
+ const s=R.steps[R.i];const k=l.pc?m%12:m;
+ if(s.need.has(k)){R.hit.add(k);flash(m,'ok');if(R.hit.size===s.need.size){R.ok++;R.i++;R.hit=new Set();R.sm=0;if(R.i>=R.steps.length)finish();else{fb(praise[Math.floor(Math.random()*praise.length)],'ok');draw()}}else{fb(`${R.hit.size} of ${s.need.size}`,'');draw()}}
+ else{R.miss++;R.sm++;flash(m,'bad');fb(`That was ${l.pc?LET[m%12]:nm(m)}. `+(R.sm>=2?'The right keys are marked in red below.':'Try again.'),'bad');hint()}
+}
+function finish(){R.done=true;const l=R.l,t=R.ok+R.miss,a=t?Math.round(100*R.ok/t):100;const prev=S.done[l.id];S.done[l.id]=Math.max(prev||0,a);save();$('#eh').textContent=l.type==='calib'?'Middle C is set':`Done: ${a}% accurate`;$('#ep').textContent=l.type==='calib'?'Lessons now match your keyboard.':(a>=90?'Solid. Move on, or play it again tomorrow as a warm-up.':a>=70?'Getting there. Run it once more, then move on.':'Take it slower and run it again; accuracy first, speed later.');const n=L[L.findIndex(x=>x.id===l.id)+1];$('#nx').style.display=n?'':'none';$('#end').className='on';hint();prog();list();routine()}
+function prog(){const n=R.steps.length||1;$('#pn').textContent=R.l.type==='calib'?'':`${Math.min(R.i,n)} of ${n}`;$('#pb').style.width=(R.l.type==='calib'?(R.done?100:0):100*R.i/n)+'%'}
+function hint(){$('#keys').querySelectorAll('.tg').forEach(e=>e.classList.remove('tg'));if(!R||R.done||R.l.type==='calib')return;const s=R.steps[R.i];if(!s||!(S.hints||R.sm>=2))return;let ms=[];if(s.lab)ms=chordM(s.lab,4);else if(R.l.pc){for(let m=48;m<=72;m++)if(s.need.has(m%12))ms.push(m)}else ms=[...s.need];ms.forEach(m=>{if(!R.hit.has(R.l.pc?m%12:m))keyEl(m)?.classList.add('tg')})}
+function draw(){
+ const l=R.l,s=R.steps[R.i];
+ let ask='',sub='';
+ if(l.type==='calib'){ask='Play middle C';sub='The C nearest the centre of your keyboard.'}
+ else if(R.done){ask='Finished';sub=''}
+ else if(s.big){ask=s.big;sub=l.ask==='chord'?(S.letters||S.hints?'Notes: '+chordM(s.lab,4).map(m=>LET[m%12]).join(' '):'Build it from the root letter.'):''}
+ else if(l.type==='drill'){ask='Play this note';sub=S.letters?'It is '+nm(s.notes[0].m)+'.':'Find the clef, then the line or space.'}
+ else{ask=l.chords?'Play the chords in order':'Play the notes in order';const ns=s.notes;sub='Next: '+(s.lab?chordName(s.lab):ns.map(n=>(S.letters?nm(n.m):'')+(n.f?(S.letters?' with finger ':'finger ')+n.f:'')).filter(Boolean).join(', ')||'the red note')}
+ $('#ask').textContent=ask;$('#sub').textContent=sub;
+ let list=[],cur=0;
+ if(l.type==='calib'){list=[{notes:[{m:60,d:'w'}]}];cur=0}
+ else if(l.type==='seq'){list=R.steps;cur=R.done?R.steps.length:R.i}
+ else if(s&&s.notes.length&&!(l.hide&&!S.hints&&R.sm<2)){list=[s];cur=0}
+ staff(list,cur,l.staff||(l.type==='calib'?'treble':null));prog();hint();
+}
+function staff(list,cur,kind){
+ const svg=$('#staff');if(!kind){svg.style.display='none';return}svg.style.display='';
+ const Wd=svg.clientWidth||600,G=12,tre=kind!=='bass',bas=kind!=='treble';
+ const T=40,B=tre&&bas?T+4*G+76:T,H=(bas?B:T)+4*G+(bas?60:52);
+ svg.setAttribute('viewBox',`0 0 ${Wd} ${H}`);svg.style.height=H+'px';
+ let o='';const ln=y=>{for(let i=0;i<5;i++)o+=`<line x1="6" x2="${Wd-6}" y1="${y+i*G}" y2="${y+i*G}" class="sl"/>`};
+ if(tre){ln(T);o+=`<text class="clef" data-y0="${T-1.7*G}" data-h="${7.4*G}" x="12" y="${T+3*G}">𝄞</text>`}
+ if(bas){ln(B);o+=`<text class="clef" data-y0="${B-0.1*G}" data-h="${3.3*G}" x="12" y="${B+3*G}">𝄢</text>`}
+ if(tre&&bas)o+=`<line x1="6" x2="6" y1="${T}" y2="${B+4*G}" class="sl"/>`;
+ const x0=70,avail=Wd-x0-16,per=Math.max(1,Math.min(14,Math.floor(avail/44)));
+ const pg=Math.floor(Math.min(cur,list.length-1)/per),vis=list.slice(pg*per,pg*per+per),sp=avail/Math.max(per,1);
+ const Y=(c,s)=>c==='t'?T+(38-s)*G/2:B+(26-s)*G/2;
+ vis.forEach((st,j)=>{
+  const idx=pg*per+j,x=list.length===1?x0+avail/2:x0+sp*(j+0.5);
+  const cls=idx<cur?'past':idx===cur?'cur':'';let g='';const grp={t:[],b:[]};
+  st.notes.forEach(n=>{const c=n.c||(kind==='treble'?'t':kind==='bass'?'b':(n.m>=60?'t':'b'));grp[c].push({...n,s:stp(n.m)})});
+  for(const c of ['t','b']){const ns=grp[c];if(!ns.length)continue;
+   ns.forEach(n=>{const y=Y(c,n.s),s=n.s;const lg=[];if(c==='t'){for(let q=28;q>=s;q-=2)lg.push(q);for(let q=40;q<=s;q+=2)lg.push(q)}else{for(let q=28;q<=s;q+=2)lg.push(q);for(let q=16;q>=s;q-=2)lg.push(q)}
+    lg.forEach(q=>g+=`<line x1="${x-12}" x2="${x+12}" y1="${Y(c,q)}" y2="${Y(c,q)}" class="sl" style="opacity:1"/>`);
+    const hol=n.d!=='q';g+=`<ellipse class="nh${hol?'':' fill'}" cx="${x}" cy="${y}" rx="7" ry="5.2" transform="rotate(-20 ${x} ${y})" fill="${hol?'var(--bg)':'currentColor'}" stroke-width="${hol?2.2:1}"/>`});
+   const sd=ns.filter(n=>n.d!=='w');if(sd.length){const lo=Math.min(...sd.map(n=>n.s)),hi=Math.max(...sd.map(n=>n.s)),mid=c==='t'?34:22,upw=(lo+hi)/2<mid;g+=upw?`<line class="nh" x1="${x+6.3}" x2="${x+6.3}" y1="${Y(c,lo)}" y2="${Y(c,hi)-3.5*G}" stroke-width="1.6"/>`:`<line class="nh" x1="${x-6.3}" x2="${x-6.3}" y1="${Y(c,hi)}" y2="${Y(c,lo)+3.5*G}" stroke-width="1.6"/>`}
+   const fs=ns.filter(n=>n.f).map(n=>n.f);if(fs.length)g+=`<text x="${x}" y="${c==='t'?T-24:(tre?B+4*G+32:B-24)}" text-anchor="middle" font-size="14" font-weight="600">${fs.join('')}</text>`}
+  if(st.lab&&list.length>1)g+=`<text class="lab" x="${x}" y="16" text-anchor="middle">${st.lab}</text>`;
+  if(S.letters)g+=`<text x="${x}" y="${H-8}" text-anchor="middle" font-size="14">${st.notes.map(n=>LET[n.m%12]).join(' ')}</text>`;
+  o+=`<g class="${cls}" style="color:${cls==='cur'?'var(--red)':'var(--ink)'}">${g}</g>`});
+ svg.innerHTML=o;fit();
+}
+const CF='"Noto Music","Segoe UI Symbol","Noto Sans Symbols 2",FreeSerif,serif';
+function fit(){const c=$('#cv').getContext('2d');c.font='100px '+CF;for(const t of document.querySelectorAll('#staff .clef')){const m=c.measureText(t.textContent),a=m.actualBoundingBoxAscent,d=m.actualBoundingBoxDescent;if(!(a+d>0))continue;const sz=100*(+t.dataset.h)/(a+d);t.setAttribute('font-size',sz);t.setAttribute('y',+t.dataset.y0+a*sz/100)}}
+
+function list(){let o='',u=-1;L.forEach(l=>{if(l.u!==u){u=l.u;o+=`<div class="unit">${U[u]}</div>`}const d=S.done[l.id];o+=`<button class="ls${l.id===S.cur?' cur':''}" data-id="${l.id}">${l.t}${d!==undefined?`<b>✓ ${d}%</b>`:''}</button>`});$('#list').innerHTML=o}
+$('#list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b){open(b.dataset.id);window.scrollTo({top:0,behavior:'smooth'})}});
+
+/* today */
+function next(){return (L.find(l=>S.done[l.id]===undefined)||L[L.length-1]).id}
+function routine(){const g=S.goal,sp=g===10?[2,3,3,2]:[2,4,6,3];const rd=['grand','bass','treble'].find(i=>S.done[i]!==undefined)||'names';const wu=S.done.scale!==undefined?'scale':S.done.lh5!==undefined?'lh5':'rhythm';const ch=S.done.minor!==undefined?'quiz':S.done.major!==undefined?'major':null;const it=[['Warm-up',sp[0],wu],['Note reading',sp[1],rd],['New lesson',sp[2],next()],['Chords',sp[3],ch]];$('#rt').innerHTML=it.map(([n,m,id])=>`<li><span>${n} <em>${m} min${id?' · '+L.find(l=>l.id===id).t:' · after Major chords'}</em></span>${id?`<button data-go="${id}">Go</button>`:''}</li>`).join('');document.querySelectorAll('.goal button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.g===g))}
+$('#rt').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)open(b.dataset.go)});
+document.querySelectorAll('.goal button').forEach(b=>b.onclick=()=>{S.goal=+b.dataset.g;save();routine();tick(0)});
+function tick(add){const d=today();if(add){S.mins[d]=(S.mins[d]||0)+1}const s=S.mins[d]||0;$('#tm').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');$('#tb').style.width=Math.min(100,100*s/(S.goal*60))+'%';let k=0;const x=new Date();if((S.mins[today()]||0)<300)x.setDate(x.getDate()-1);for(;;){const ds=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');if((S.mins[ds]||0)>=300){k++;x.setDate(x.getDate()-1)}else break}$('#sk').textContent=(s>=S.goal*60?'Goal reached for today. ':'Goal: '+S.goal+' minutes. ')+(k?`Streak: ${k} day${k>1?'s':''} of 5+ minutes.`:'Play 5 minutes a day to start a streak.')}
+let tc=0;setInterval(()=>{if(Date.now()-lastPlay<20000){tick(1);if(++tc%15===0)save()}},1000);
+
+/* toggles */
+function tog(){$('#snd').setAttribute('aria-pressed',S.sound);$('#let').setAttribute('aria-pressed',S.letters);$('#hnt').setAttribute('aria-pressed',S.hints);$('#keys').classList.toggle('noL',!S.letters);$('#bpm').value=S.bpm}
+$('#snd').onclick=()=>{S.sound=!S.sound;save();tog()};
+$('#let').onclick=()=>{S.letters=!S.letters;save();tog();draw()};
+$('#hnt').onclick=()=>{S.hints=!S.hints;save();tog();draw()};
+$('#met').onclick=()=>metro(!metT);
+$('#bpm').onchange=()=>{if(metT)metro(true);else{S.bpm=+$('#bpm').value||60;save()}};
+$('#rs').onclick=()=>open(R.l.id);$('#again').onclick=()=>open(R.l.id);
+$('#nx').onclick=()=>{const n=L[L.findIndex(x=>x.id===R.l.id)+1];if(n)open(n.id)};
+
+kb();tog();routine();tick(0);open(S.cur);
+const ro=new ResizeObserver(()=>draw());ro.observe($('#staff').parentElement);
+try{document.fonts.load('40px "Noto Music"','𝄞𝄢').then(()=>draw()).catch(()=>{})}catch(e){}
+
+/* sync progress between devices when available */
+(async()=>{try{const u=await window.claude?.use?.('user');const db=await window.claude?.use?.('db');if(!u||!db)return;const id=await u.id();const ref=db.doc('data/users/'+id+'/progress');const snap=await ref.get();if(snap.exists){const d=snap.data();if((d.t||0)>(S.t||0)){S={...D0,...JSON.parse(JSON.stringify(d))};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}kb();tog();routine();tick(0);open(S.cur)}}dbRef=ref;if(S.t&&(!snap.exists||(snap.data().t||0)<S.t))ref.set(JSON.parse(JSON.stringify(S))).catch(()=>{})}catch(e){}})();
+}
+</script>
+</body>
+</html>
